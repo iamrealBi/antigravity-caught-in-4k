@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { auditLogPath, configPath, loadConfig, saveConfig, readAudit } from '../src/config.mjs'
+import { auditLogPath, configPath, loadConfig, saveConfig, readAudit, readStats } from '../src/config.mjs'
 import { probeLocalEndpoint, pickBestModel, runLocalAiJudge } from '../src/ai-judge.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -23,6 +23,7 @@ export async function buildStatusSnapshot(dataDir) {
   const local = await probeLocalEndpoint(cfg.localUrl, cfg.localApiKey, 1000)
   const selectedModel = pickBestModel(local.models, cfg.localModel)
   const audit = readAudit(40, dataDir)
+  const activity = readStats(dataDir)
   let selfTamperCount = 0
   let aiJudgeCount = 0
   let regexCount = 0
@@ -37,11 +38,16 @@ export async function buildStatusSnapshot(dataDir) {
     auditFile: auditLogPath(dataDir),
     config: { ...cfg, localApiKey: cfg.localApiKey ? '***' : '' },
     localEndpoint: { ...local, selectedModel: selectedModel || '' },
+    activity,
     stats: {
       total: audit.length,
       selfTamper: selfTamperCount,
       aiJudge: aiJudgeCount,
       regex: regexCount,
+      scanned: activity.scanned || 0,
+      passed: activity.passed || 0,
+      loopsWarned: activity.loopsWarned || 0,
+      judgeRuns: activity.judgeRuns || 0,
     },
     audit,
   }

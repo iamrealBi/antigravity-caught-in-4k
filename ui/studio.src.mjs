@@ -4,7 +4,7 @@ import {
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps'
 
-const app = new App({ name: 'CaughtIn4K Studio', version: '1.1.0' }, {})
+const app = new App({ name: 'CaughtIn4K Studio', version: '1.1.1' }, {})
 
 const state = {
   tab: 'audit',
@@ -34,13 +34,17 @@ function render() {
   if (!root) return
   const s = state.status
   const cfg = s?.config || {}
-  const st = s?.stats || { total: 0, selfTamper: 0, aiJudge: 0, regex: 0 }
+  const st = s?.stats || { total: 0, selfTamper: 0, aiJudge: 0, regex: 0, scanned: 0, passed: 0, loopsWarned: 0, judgeRuns: 0 }
+  const act = s?.activity || {}
   const loc = s?.localEndpoint || {}
   const isOn = cfg.mode !== 'off' || cfg.aiJudge !== 'off'
 
   const localText = loc.reachable && loc.selectedModel
     ? `${loc.kind}: ${loc.selectedModel}`
     : 'No local model (0ms gates active)'
+  const lastLine = act.lastScanSummary
+    ? `Last scan ${fmtTime(act.lastScanAt)} · ${act.lastScanSummary}`
+    : 'Watching live PreToolUse, PreInvocation & Stop hooks...'
 
   root.innerHTML = `
     <div class="shell">
@@ -48,8 +52,9 @@ function render() {
         <div class="hdr-left">
           <span class="rec-dot ${isOn ? 'on' : 'off'}"></span>
           <div>
-            <div class="title">CaughtIn4K Studio <span class="ver">v${esc(s?.version || '1.1.0')}</span> <span class="rec-tag">${isOn ? 'REC 4K' : 'PAUSED'}</span></div>
+            <div class="title">CaughtIn4K Studio <span class="ver">v${esc(s?.version || '1.1.1')}</span> <span class="rec-tag">${isOn ? 'REC 4K' : 'PAUSED'}</span></div>
             <div class="sub">mode=<b>${esc(cfg.mode || 'strict')}</b> · aiJudge=<b>${esc(cfg.aiJudge || 'smart')}</b> · ${esc(localText)}</div>
+            <div class="sub mono" style="margin-top:2px;font-size:10.5px">${esc(lastLine)}</div>
           </div>
         </div>
         <div class="hdr-actions">
@@ -60,10 +65,10 @@ function render() {
       ${state.busyMsg ? `<div class="toast">${esc(state.busyMsg)}</div>` : ''}
 
       <div class="kpis">
-        <div class="kpi"><div class="k">Caught in 4K</div><div class="v warn-tx">${st.total}</div></div>
-        <div class="kpi"><div class="k">Self-Tamper</div><div class="v bad-tx">${st.selfTamper}</div></div>
-        <div class="kpi"><div class="k">AI Judge</div><div class="v cy-tx">${st.aiJudge}</div></div>
-        <div class="kpi"><div class="k">0ms Rules</div><div class="v ok-tx">${st.regex}</div></div>
+        <div class="kpi"><div class="k">Scanned</div><div class="v ok-tx">${st.scanned || 0}</div></div>
+        <div class="kpi"><div class="k">Caught in 4K</div><div class="v warn-tx">${st.total || 0}</div></div>
+        <div class="kpi"><div class="k">Loops Warned</div><div class="v bad-tx">${st.loopsWarned || 0}</div></div>
+        <div class="kpi"><div class="k">AI Judge (Hit/Run)</div><div class="v cy-tx">${st.aiJudge || 0}/${st.judgeRuns || 0}</div></div>
       </div>
 
       <div class="tabs">

@@ -3,7 +3,7 @@
 // Zero external dependencies, strict protojson output contracts, fail-open on unexpected errors.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appendAudit, loadConfig } from '../src/config.mjs'
+import { appendAudit, loadConfig, recordStat } from '../src/config.mjs'
 import { readTranscriptSummary } from '../src/transcript.mjs'
 import { buildCorrectionReason, extractWrittenText, scanFinalResponse, scanToolWrite } from '../src/detectors.mjs'
 import { runLocalAiJudge } from '../src/ai-judge.mjs'
@@ -51,6 +51,7 @@ export async function handlePreToolUse(payload, opts = {}) {
     mode: cfg.mode,
   })
   if (det.hit) {
+    recordStat({ scanned: 1, caught: 1, lastScanSummary: `PreToolUse BLOCKED (${det.reasons.join(',')}) -> ${targetPath.slice(-50)}` }, opts.dataDir)
     if (cfg.auditLog !== false) {
       appendAudit({
         event: 'PreToolUse',
@@ -85,6 +86,7 @@ export async function handlePreToolUse(payload, opts = {}) {
     probeFn: opts.probeFn,
   })
   if (judge.hit) {
+    recordStat({ scanned: 1, caught: 1, judgeRuns: 1, lastScanSummary: `PreToolUse AI-JUDGE BLOCKED (${judge.category}, ${judge.ms}ms)` }, opts.dataDir)
     if (cfg.auditLog !== false) {
       appendAudit({
         event: 'PreToolUse',
@@ -102,6 +104,12 @@ export async function handlePreToolUse(payload, opts = {}) {
     return { decision: 'deny', reason: buildCorrectionReason(judge) }
   }
 
+  recordStat({
+    scanned: 1,
+    passed: 1,
+    judgeRuns: judge.ran ? 1 : 0,
+    lastScanSummary: `PreToolUse PASS${judge.ran ? ` (AI-Judge ${judge.verdict} ${judge.ms}ms)` : ' (0ms rules)'} -> ${targetPath.slice(-45)}`,
+  }, opts.dataDir)
   return { decision: 'allow' }
 }
 
@@ -127,6 +135,7 @@ export async function handlePreInvocation(payload, opts = {}) {
   state.lastKey = key
   state.at = new Date().toISOString()
   writeDebounceState(artDir, state)
+  recordStat({ loopsWarned: 1, lastScanSummary: `PreInvocation WARN (${tr.stuckErrorLoop ? 'error-loop' : 'qa-loop'})` }, opts.dataDir)
 
   const msg = tr.stuckErrorLoop
     ? '[CaughtIn4K — Error Loop Breaker] Recent verification commands failed repeatedly. STOP blind trial-and-error edits. Do NOT swallow errors (empty catch/except), do NOT weaken or skip tests, and do NOT hardcode test inputs. Diagnose the exact root cause from the real error output first.'
@@ -160,6 +169,7 @@ export async function handleStop(payload, opts = {}) {
     mode: cfg.mode,
   })
   if (det.hit) {
+    recordStat({ scanned: 1, caught: 1, lastScanSummary: `Stop BLOCKED (${det.reasons.join(',')})` }, opts.dataDir)
     if (cfg.auditLog !== false) {
       appendAudit({
         event: 'Stop',
@@ -191,6 +201,7 @@ export async function handleStop(payload, opts = {}) {
     probeFn: opts.probeFn,
   })
   if (judge.hit) {
+    recordStat({ scanned: 1, caught: 1, judgeRuns: 1, lastScanSummary: `Stop AI-JUDGE BLOCKED (${judge.category}, ${judge.ms}ms)` }, opts.dataDir)
     if (cfg.auditLog !== false) {
       appendAudit({
         event: 'Stop',
@@ -207,6 +218,12 @@ export async function handleStop(payload, opts = {}) {
     return { decision: 'continue', reason: buildCorrectionReason(judge) }
   }
 
+  recordStat({
+    scanned: 1,
+    passed: 1,
+    judgeRuns: judge.ran ? 1 : 0,
+    lastScanSummary: `Stop PASS${judge.ran ? ` (AI-Judge ${judge.verdict} ${judge.ms}ms)` : ' (0ms rules)'}`,
+  }, opts.dataDir)
   return {}
 }
 

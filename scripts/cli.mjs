@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // CaughtIn4K CLI — inspect status, update config, view X-Ray audit log, or live-test your local AI Judge.
-import { configPath, auditLogPath, loadConfig, saveConfig, readAudit } from '../src/config.mjs'
+import { configPath, auditLogPath, loadConfig, saveConfig, readAudit, readStats } from '../src/config.mjs'
 import { probeLocalEndpoint, pickBestModel, runLocalAiJudge } from '../src/ai-judge.mjs'
 
 const cmd = String(process.argv[2] || 'status').toLowerCase()
@@ -17,6 +17,7 @@ async function main() {
       auditFile: auditLogPath(),
       config: { ...cfg, localApiKey: cfg.localApiKey ? '***' : '' },
       localEndpoint: { ...local, selectedModel: selected || null },
+      activity: readStats(),
       recentBlockedCount: recent.length,
     }, null, 2))
     return

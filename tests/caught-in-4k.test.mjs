@@ -9,7 +9,7 @@ import { scanSelfTamper, scanToolWrite, scanFinalResponse, buildCorrectionReason
 import { parseJudgeVerdict, pickBestModel, runLocalAiJudge } from '../src/ai-judge.mjs'
 import { handlePreToolUse, handlePreInvocation, handleStop } from '../scripts/hook.mjs'
 import { handleRpcMessage } from '../server/mcp-server.mjs'
-import { readAudit } from '../src/config.mjs'
+import { readAudit, readStats } from '../src/config.mjs'
 
 test('transcript parser: detects QA loop, stuck error loop, unverified edits, and subagent send_message delivery', () => {
   const entries = [
@@ -251,9 +251,13 @@ test('hooks: exact Antigravity protojson contracts, Self-Tamper deny, loop guard
     }, { config: { mode: 'strict', aiJudge: 'off', auditLog: true }, dataDir })
     assert.deepEqual(stopLoopGuard, {})
 
-    // 4. Audit log recorded both PreToolUse and Stop blocks
+    // 4. Audit log recorded both PreToolUse and Stop blocks, and live stats tracked scanned & loopsWarned
     const audit = readAudit(10, dataDir)
     assert.equal(audit.length, 2)
+    const stats = readStats(dataDir)
+    assert.ok(stats.scanned >= 2)
+    assert.equal(stats.caught, 2)
+    assert.ok(stats.lastScanSummary.length > 0)
 
     // 5. Real CLI subprocess stdio smoke test
     const rawOut = execFileSync(process.execPath, [join(process.cwd(), 'scripts', 'hook.mjs'), 'pre-tool-use'], {

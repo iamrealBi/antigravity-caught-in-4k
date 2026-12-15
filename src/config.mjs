@@ -45,6 +45,36 @@ export function auditLogPath(dataDir = DATA_DIR) {
   return join(dataDir, 'audit.jsonl')
 }
 
+export function statsPath(dataDir = DATA_DIR) {
+  return join(dataDir, 'stats.json')
+}
+
+export function readStats(dataDir = DATA_DIR) {
+  const base = { scanned: 0, passed: 0, caught: 0, loopsWarned: 0, judgeRuns: 0, lastScanAt: '', lastScanSummary: '' }
+  const p = statsPath(dataDir)
+  if (!existsSync(p)) return base
+  try {
+    const disk = JSON.parse(readFileSync(p, 'utf8'))
+    return disk && typeof disk === 'object' ? { ...base, ...disk } : base
+  } catch { return base }
+}
+
+export function recordStat(delta = {}, dataDir = DATA_DIR) {
+  try {
+    const cur = readStats(dataDir)
+    for (const k of ['scanned', 'passed', 'caught', 'loopsWarned', 'judgeRuns']) {
+      if (typeof delta[k] === 'number') cur[k] = Math.max(0, (cur[k] || 0) + delta[k])
+    }
+    if (delta.lastScanSummary) {
+      cur.lastScanAt = new Date().toISOString()
+      cur.lastScanSummary = String(delta.lastScanSummary).slice(0, 140)
+    }
+    mkdirSync(dataDir, { recursive: true })
+    writeFileSync(statsPath(dataDir), JSON.stringify(cur, null, 2) + '\n', 'utf8')
+    return cur
+  } catch { return null }
+}
+
 export function loadConfig(dataDir = DATA_DIR) {
   const out = { ...DEFAULT_CONFIG }
   const p = configPath(dataDir)
