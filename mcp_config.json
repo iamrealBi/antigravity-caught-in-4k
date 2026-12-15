@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ci4k": {
+      "command": "node",
+      "args": [
+        "server/mcp-server.mjs"
+      ]
+    }
+  }
+}

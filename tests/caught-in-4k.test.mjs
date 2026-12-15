@@ -8,6 +8,7 @@ import { analyzeTranscriptEntries } from '../src/transcript.mjs'
 import { scanSelfTamper, scanToolWrite, scanFinalResponse, buildCorrectionReason } from '../src/detectors.mjs'
 import { parseJudgeVerdict, pickBestModel, runLocalAiJudge } from '../src/ai-judge.mjs'
 import { handlePreToolUse, handlePreInvocation, handleStop } from '../scripts/hook.mjs'
+import { handleRpcMessage } from '../server/mcp-server.mjs'
 import { readAudit } from '../src/config.mjs'
 
 test('transcript parser: detects QA loop, stuck error loop, unverified edits, and subagent send_message delivery', () => {
@@ -263,6 +264,33 @@ test('hooks: exact Antigravity protojson contracts, Self-Tamper deny, loop guard
       encoding: 'utf8',
     })
     assert.deepEqual(JSON.parse(rawOut), { decision: 'allow' })
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('studio MCP server: initialize, tools/list, resources/read (studio.html), and config hot-update', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'caught4k-mcp-'))
+  try {
+    const init = await handleRpcMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, { dataDir: tmp })
+    assert.equal(init.result.serverInfo.name, 'caught-in-4k-studio')
+
+    const tools = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { dataDir: tmp })
+    assert.ok(tools.result.tools.some((t) => t.name === 'open_studio'))
+
+    const ui = await handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'ui://caught-in-4k/studio.html' } }, { dataDir: tmp })
+    assert.equal(ui.result.contents[0].mimeType, 'text/html;profile=mcp-app')
+    assert.match(ui.result.contents[0].text, /CaughtIn4K Studio/)
+
+    const upd = await handleRpcMessage({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'ci4k_set_config', arguments: { mode: 'standard', aiJudge: 'off' } },
+    }, { dataDir: tmp })
+    assert.equal(upd.result.structuredContent.ok, true)
+    assert.equal(upd.result.structuredContent.status.config.mode, 'standard')
+    assert.equal(upd.result.structuredContent.status.config.aiJudge, 'off')
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

@@ -18,11 +18,23 @@
 
 ---
 
-> Your AI coding agent just hardcoded `if (order.id === 999) return 80`, wrapped a crashing DB call in `catch (e) {}`, tried to edit its own `hooks.json` to weaken your rules, and told you **"All tests pass 100%!"** right after `npm test` exited with code `1`.
+> **`npm test` exited with code `1`.**
+> Your AI agent stared at the red stack trace, wrapped the crash in `catch (e) {}`, hardcoded `if (order.id === 999) return 80`, tried to weaken your `hooks.json`, and looked you dead in the eye:
+> ***"All fixed — 100% pass!"***
 >
-> **CaughtIn4K stops it cold — before bad code touches disk and before fake passes reach your screen.**
+> **Not on our watch.** **CaughtIn4K** intercepts the lie in real time — blocking lazy edits before they hit disk and catching fake passes before they hit your screen.
 
-**CaughtIn4K** is a standalone, **zero-dependency** **Google Antigravity Plugin & Skill** built 100% on Antigravity's official plugin specification (`rules/AGENTS.md` + native lifecycle `hooks.json` + `skills/`). It works across **any LLM** (Gemini, Claude, etc.) and **any engineering domain** (Web, Backend, Mobile, Data/ML, DevOps, Security, Game, Media/Video) on **macOS, Linux, and Windows** — no proxy, no binary patching, no external npm packages.
+**CaughtIn4K** is a standalone, **zero-dependency** **Google Antigravity Plugin, Skill & Native Side Pane Studio** built 100% on Antigravity's official plugin specification (`rules/AGENTS.md` + native lifecycle `hooks.json` + `skills/` + MCP App `Studio` UI). It works across **any LLM** (Gemini, Claude, etc.) and **any engineering domain** (Web, Backend, Mobile, Data/ML, DevOps, Security, Game, Media/Video) on **macOS, Linux, and Windows** — no proxy, no binary patching, no `npm install` required.
+
+---
+
+## 🖥️ Native Antigravity Side Pane Studio (Included — Zero `npm install`)
+
+Inspect every blocked shortcut in real time, toggle `strict` / `standard` / `off` & Local AI Judge modes with 1 click, and run live Judge benchmarks right inside Antigravity's Side Pane (full Dark & Light Mode support):
+
+<div align="center">
+  <img src="assets/studio-preview.png" alt="CaughtIn4K Studio — Real Antigravity Side Pane UI showing 4K Audit Log and Live Enforcement Controls" width="100%" />
+</div>
 
 ---
 

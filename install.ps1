@@ -11,11 +11,11 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 Write-Host "Installing CaughtIn4K plugin to: $TargetDir" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
-foreach ($f in @('plugin.json', 'package.json', 'hooks.json', 'README.md', 'LICENSE')) {
+foreach ($f in @('plugin.json', 'package.json', 'hooks.json', 'mcp_config.json', 'README.md', 'LICENSE')) {
   Copy-Item -Force (Join-Path $SrcDir $f) (Join-Path $TargetDir $f)
 }
 
-foreach ($d in @('assets', 'rules', 'skills', 'scripts', 'src')) {
+foreach ($d in @('assets', 'rules', 'skills', 'scripts', 'src', 'server', 'ui')) {
   $dst = Join-Path $TargetDir $d
   if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
   Copy-Item -Recurse -Force (Join-Path $SrcDir $d) $dst
