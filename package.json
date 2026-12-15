@@ -1,0 +1,27 @@
+{
+  "name": "antigravity-caught-in-4k",
+  "version": "1.0.0",
+  "description": "Catch lazy, reward-hacking AI coding agents in 4K. Standalone zero-dependency Antigravity plugin & skill with 0ms rule gates, Self-Tamper Guard, and an optional local Ollama/LM Studio AI Integrity Judge.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "antigravity-skill",
+    "caught-in-4k",
+    "ai-agent",
+    "anti-laziness",
+    "reward-hacking",
+    "code-quality",
+    "ollama",
+    "hooks"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "status": "node ./scripts/cli.mjs status",
+    "audit": "node ./scripts/cli.mjs audit"
+  }
+}

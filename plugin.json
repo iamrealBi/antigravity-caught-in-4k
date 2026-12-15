@@ -1,0 +1,12 @@
+{
+  "name": "caught-in-4k",
+  "displayName": "CaughtIn4K — AI Integrity & Anti-Shortcut Guard",
+  "version": "1.0.0",
+  "description": "Catch lazy, reward-hacking AI agents in 4K — inspects internal thinking, code diffs, and command exit codes to block hardcoded test cheats, empty catch blocks, fake test passes, self-tampering hooks, and lazy placeholders.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my CaughtIn4K status and recent blocked AI shortcuts",
+    "Configure CaughtIn4K enforcement mode or local Ollama AI Judge",
+    "Run an adversarial CaughtIn4K integrity audit on my recent code changes"
+  ]
+}

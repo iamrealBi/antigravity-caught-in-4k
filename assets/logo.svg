@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="18" y1="18" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <!-- Viewfinder corners -->
+  <path d="M22 42V26C22 23.8 23.8 22 26 22H42" stroke="url(#frame)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M86 22H102C104.2 22 106 23.8 106 26V42" stroke="url(#frame)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M22 86V102C22 104.2 23.8 106 26 106H42" stroke="url(#frame)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M86 106H102C104.2 106 106 104.2 106 102V86" stroke="url(#frame)" stroke-width="6" stroke-linecap="round"/>
+  <!-- REC red dot -->
+  <circle cx="91" cy="37" r="7.5" fill="#EF4444"/>
+  <!-- 4K text -->
+  <text x="64" y="79" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#F8FAFC" letter-spacing="-1">4K</text>
+</svg>

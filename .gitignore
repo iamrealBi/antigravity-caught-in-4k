@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+audit.jsonl
+.caught4k_state.json
+.data/
+config.local.json
