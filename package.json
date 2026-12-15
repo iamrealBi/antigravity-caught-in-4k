@@ -3,6 +3,15 @@
   "version": "1.0.0",
   "description": "Catch lazy, reward-hacking AI coding agents in 4K. Standalone zero-dependency Antigravity plugin & skill with 0ms rule gates, Self-Tamper Guard, and an optional local Ollama/LM Studio AI Integrity Judge.",
   "type": "module",
+  "author": "iamrealBi",
+  "homepage": "https://github.com/iamrealBi/antigravity-caught-in-4k#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iamrealBi/antigravity-caught-in-4k.git"
+  },
+  "bugs": {
+    "url": "https://github.com/iamrealBi/antigravity-caught-in-4k/issues"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=20"

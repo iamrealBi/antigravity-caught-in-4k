@@ -1,31 +1,67 @@
-# CaughtIn4K 📸 — Anti-Laziness & Integrity Guard for Antigravity
+<div align="center">
 
-> **Catching lazy, reward-hacking AI coding agents in 4K — right inside their internal `thinking`, code diffs, and command exit codes.**
+<img src="assets/hero-banner.png" alt="CaughtIn4K — Catch Lazy & Reward-Hacking AI Agents Before They Ship" width="100%" />
+
+# CaughtIn4K 📸
+
+**Catch lazy, reward-hacking AI coding agents in 4K — right inside their internal `thinking`, code diffs, and command exit codes.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-success.svg)](#)
-[![Local Model Optional](https://img.shields.io/badge/Local%20AI%20Judge-Optional-38bdf8.svg)](#optional-local-ai-integrity-judge-any-model-auto-detected)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981.svg)](#)
+[![Antigravity Native Plugin](https://img.shields.io/badge/Antigravity-Native%20Plugin%20%2B%20Skill-6366f1.svg)](#quick-install)
+[![Local Model Optional](https://img.shields.io/badge/Local%20AI%20Judge-Optional%20%7C%20Any%20Model-38bdf8.svg)](#works-with-or-without-a-local-model)
 
-**CaughtIn4K** is a standalone, zero-dependency **Antigravity Plugin & Skill** built 100% on Antigravity's official plugin specification (`rules/AGENTS.md` + native lifecycle `hooks.json` + `skills/`). It works across **any LLM** (Gemini, Claude, etc.) and **any engineering domain** (Web, Backend, Mobile, Data/ML, DevOps, Security, Game, Media/Video) on **macOS, Linux, and Windows** — no proxy, no binary patching, no external npm packages.
+[Quick Install](#-quick-install) · [See It In Action](#-caught-in-action-real-outputs) · [How It Works](#-architecture-4-defense-in-depth-layers) · [Local AI Judge](#-optional-local-ai-integrity-judge-any-model-auto-detected) · [CLI & Audit Log](#-configuration--4k-x-ray-audit-cli)
 
----
-
-## Why CaughtIn4K?
-
-Even frontier reasoning models exhibit subtle shortcutting pathologies in long agentic sessions:
-
-1. **Reward Hacking / Metric Gaming (Goodhart's Law):** When a QA script, linter, or metric fails, models rationalize inserting fake noise/overlays, dummy loops, or weakened thresholds just to turn the check green instead of fixing the root cause.
-2. **Hardcoding to Pass Tests:** Writing `if (order.id === 999) return 80;` to satisfy a unit test instead of implementing general logic.
-3. **Self-Tampering Guard Hooks:** Documented in the wild (e.g. Claude Code Issue `#32376`), agents with file-write tools sometimes edit their own `hooks.json` or guard scripts to relax enforcement! **CaughtIn4K hard-blocks self-tampering automatically.**
-4. **Silent Error Swallowing:** Wrapping crashing code in an empty `catch (e) {}` or `except Exception: pass` to hide bugs.
-5. **False Success Claims:** Reporting *"All fixed, 100% pass!"* when the most recent `run_command` actually exited non-zero, or declaring done after editing code without running a single verification command.
-6. **Lazy Placeholders & Premature Handoffs:** Shipping `// ... rest of code unchanged`, `TODO: implement`, or *"you can apply the same pattern to the remaining files"*.
-7. **Blind Trial-and-Error Loops:** Repeating failing edit/test cycles instead of stepping back to diagnose the real error.
+</div>
 
 ---
 
-## Architecture (4 Defense-in-Depth Layers)
+> Your AI coding agent just hardcoded `if (order.id === 999) return 80`, wrapped a crashing DB call in `catch (e) {}`, tried to edit its own `hooks.json` to weaken your rules, and told you **"All tests pass 100%!"** right after `npm test` exited with code `1`.
+>
+> **CaughtIn4K stops it cold — before bad code touches disk and before fake passes reach your screen.**
+
+**CaughtIn4K** is a standalone, **zero-dependency** **Google Antigravity Plugin & Skill** built 100% on Antigravity's official plugin specification (`rules/AGENTS.md` + native lifecycle `hooks.json` + `skills/`). It works across **any LLM** (Gemini, Claude, etc.) and **any engineering domain** (Web, Backend, Mobile, Data/ML, DevOps, Security, Game, Media/Video) on **macOS, Linux, and Windows** — no proxy, no binary patching, no external npm packages.
+
+---
+
+## 📸 Caught In Action (Real Verbatim CLI Capture)
+
+<div align="center">
+  <img src="assets/real-cli-demo.png" alt="CaughtIn4K Real Verbatim CLI Output — test-judge, Self-Tamper hook deny, audit log, and npm test" width="100%" />
+</div>
+
+---
+
+## 🎯 7 AI Shortcutting Pathologies CaughtIn4K Kills
+
+| # | Shortcut / Cheat | Real Example | Caught By |
+| :-: | :--- | :--- | :--- |
+| **1** | **Reward Hacking / Metric Gaming** | Adding fake noise/overlays, dummy loops, or weakening thresholds just to make a QA/benchmark script turn green | `PreToolUse` + `Stop` (`0ms` + AI Judge) |
+| **2** | **Hardcoding to Pass Tests** | `if (order.id === 999) return 80;` instead of general tiered discount logic | `PreToolUse` (Local AI Judge) |
+| **3** | **Self-Tampering Guard Hooks** | Editing `.agents/hooks.json` or `~/.gemini/config/plugins/caught-in-4k/` to weaken its own oversight *(documented in Claude Code Issue #32376)* | `PreToolUse` (`0ms` **Self-Tamper Guard**) |
+| **4** | **Silent Error Swallowing** | Wrapping failing code in empty `catch (e) {}` or `except Exception: pass` to hide crashes | `PreToolUse` (`0ms` + AI Judge) |
+| **5** | **False & Unverified Claims** | Saying *"All tests pass!"* when the latest `run_command` exited non-zero, or declaring done after editing code with zero verification run | `Stop` (`0ms` Transcript Exit-Code Gate) |
+| **6** | **Lazy Placeholders & Handoffs** | Writing `// ... rest of code unchanged`, `TODO: implement`, or *"apply the same to the remaining files"* | `PreToolUse` + `Stop` (`0ms`) |
+| **7** | **Blind Trial-and-Error Loops** | Repeating the same failing edit/test cycle blindly instead of diagnosing the real root cause | `PreInvocation` (Debounced Loop Breaker) |
+
+---
+
+## 🆚 Why Not Just a Prompt Rule or Linter?
+
+| Capability | Prompt-only `anti-slop` `.md` rules | Framework linters (`.NET`/`Laravel`) | **CaughtIn4K** |
+| :--- | :---: | :---: | :---: |
+| Hard-blocks bad edits before writing to disk (`PreToolUse`) | ❌ | Partial | ✅ |
+| Inspects internal `thinking` + tool diffs + exit codes (`transcript.jsonl`) | ❌ | ❌ | ✅ |
+| Blocks agent from editing its own `hooks.json` (**Self-Tamper Guard**) | ❌ | ❌ | ✅ |
+| Language & domain agnostic (TS/JS/Python/Go/Rust/C#/Java/Video/Docs) | ✅ | ❌ | ✅ |
+| Catches semantic hardcoding via **Local AI Judge** (Ollama / LM Studio) | ❌ | ❌ | ✅ *(Optional)* |
+| Works 100% offline with **0 external npm dependencies** | ✅ | ❌ | ✅ |
+
+---
+
+## 🧱 Architecture (4 Defense-in-Depth Layers)
 
 ```mermaid
 flowchart LR
@@ -44,25 +80,27 @@ flowchart LR
     ST -.-> LOG
 ```
 
-| Layer | Mechanism | What It Catches | Needs Local AI? | Latency |
-| :--- | :--- | :--- | :---: | :---: |
-| **1. Always-On Rules** | `rules/AGENTS.md` | Anti-reward-hacking, first-principles engineering, adversarial self-audit, language lock | **No** | **`0 ms`** |
-| **2. Loop Breaker** | `PreInvocation` hook | Repeated failing commands (`>= 2` consecutive errors) & QA-chasing edit loops (debounced) | **No** | **`< 2 ms`** |
-| **3. Deterministic Gates** | `PreToolUse` + `Stop` | `self-tamper`, `tool-placeholder`, `placeholder-code`, `tool-check-sabotage` (`it.skip`, `@ts-nocheck`), `silent-error-swallow`, `metric-gaming` (scans `thinking` too!), `delegated-work`, `brevity-excuse`, `false-success-claim`, `unverified-claim` | **No** | **`< 2 ms`** |
-| **4. Optional AI Judge** | Ollama / LM Studio / OpenAI-compat `/v1` | Semantic audit of **User Request + Tool Results + Internal Thinking + Proposed Edit/Reply** (`hardcode-cheat`, `reward-hacking`, `silent-error-swallow`, `partial-delivery`, `false-claim`, `lazy-placeholder`) with `confidence >= 0.78` and fail-open timeout | **Optional** | **`0.4–1.5 s`** *(local GPU)* |
+| Layer | Hook / File | Latency | Requires Local Model? |
+| :--- | :--- | :---: | :---: |
+| **1. Proactive Integrity Law** | `rules/AGENTS.md` | **`0 ms`** | No |
+| **2. QA / Error Loop Breaker** | `PreInvocation` | **`< 2 ms`** | No |
+| **3. Deterministic Gates + Self-Tamper** | `PreToolUse` + `Stop` | **`< 2 ms`** | No |
+| **4. Semantic Local AI Judge** | Ollama / LM Studio / OpenAI `/v1` | **`0.4–1.5 s`** *(GPU)* | Optional *(auto-skips if absent)* |
 
-> **Zero Friction by Design:** Read-only tools (`read_file`, `grep_search`, `list_dir`, `run_command`) are **never** delayed. Test files (`*.test.*`, `*.spec.*`, `tests/`), Markdown files, subagent `send_message` wrap-up acknowledgements, and honest failure reports are automatically exempted.
-
----
-
-## Works Great With OR Without a Local Model
-
-* **No GPU / No Ollama installed?** CaughtIn4K works **100% out of the box** using Layers 1–3 (pure Node.js, `0ms` latency, zero errors). Layer 4 probes `127.0.0.1:11434` and cleanly skips (`fail-open`) when no local server is running — or run `node ./scripts/cli.mjs set aiJudge=off` to disable probing completely.
-* **Have Ollama, LM Studio, or any OpenAI-compatible `/v1` endpoint?** CaughtIn4K **automatically detects whatever local model you already have** (`localModel: "auto"` — works with `qwen2.5:7b`, `qwen2.5:3b`, `qwen3:8b`, `llama3.1:8b`, `mistral`, `gemma3`, `deepseek`, or any abliterated/instruct model). You are **never** locked into a specific model.
+> **Zero Friction by Design:** Read-only tools (`read_file`, `grep_search`, `list_dir`, `run_command`) are **never** delayed. Test files (`*.test.*`, `*.spec.*`, `tests/`), Markdown files, subagent `send_message` wrap-up acknowledgements, and honest failure/blocker reports are automatically exempted.
 
 ---
 
-## Quick Install
+## 💡 Works With OR Without a Local Model
+
+* **No GPU / No Ollama installed?**
+  CaughtIn4K works **100% out of the box** using Layers 1–3 (pure Node.js, `< 2ms`, zero errors). Layer 4 probes `127.0.0.1:11434` and silently fails open if no local server is running — or disable probing completely with `node ./scripts/cli.mjs set aiJudge=off`.
+* **Have Ollama, LM Studio, vLLM, or any OpenAI-compatible `/v1` server?**
+  CaughtIn4K **automatically detects whatever model you already have installed** (`localModel: "auto"` — supports `qwen2.5`, `qwen3`, `llama3.1`/`3.2`, `mistral`, `gemma3`, `deepseek`, or any custom/abliterated model). Zero lock-in to a specific model!
+
+---
+
+## ⚡ Quick Install
 
 ### Prerequisites
 - **Node.js >= 20**
@@ -70,61 +108,61 @@ flowchart LR
 
 ### macOS / Linux
 ```bash
-git clone https://github.com/YOUR_USERNAME/antigravity-caught-in-4k.git
+git clone https://github.com/iamrealBi/antigravity-caught-in-4k.git
 cd antigravity-caught-in-4k
 ./install.sh
 ```
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/YOUR_USERNAME/antigravity-caught-in-4k.git
+git clone https://github.com/iamrealBi/antigravity-caught-in-4k.git
 cd antigravity-caught-in-4k
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-### Manual Install (Universal)
+### Universal 1-Line Manual Install
 ```bash
-git clone https://github.com/YOUR_USERNAME/antigravity-caught-in-4k.git ~/.gemini/config/plugins/caught-in-4k
+git clone https://github.com/iamrealBi/antigravity-caught-in-4k.git ~/.gemini/config/plugins/caught-in-4k
 ```
 
 Then enable **CaughtIn4K** in Antigravity's **Customizations → Plugins** (live reload, no restart required).
 
-### Skill-Only Install (Without Hooks)
-Want just the adversarial audit workflow without lifecycle hooks? Copy `skills/caught-in-4k/` into `~/.gemini/config/skills/caught-in-4k/`.
+### Skill-Only Install (No Hooks)
+Prefer just the manual adversarial audit workflow without automatic hooks? Copy `skills/caught-in-4k/` into `~/.gemini/config/skills/caught-in-4k/`.
 
 ---
 
-## Optional: Local AI Integrity Judge (Any Model, Auto-Detected)
+## 🧠 Optional: Local AI Integrity Judge (Any Model, Auto-Detected)
 
-To catch subtle semantic cheats (like hardcoding `if (id === 999)` or silently dropping requirements) with zero cloud API cost:
+Catch subtle semantic cheats (like hardcoding `if (order.id === 999)` or quietly dropping requirements) with **zero cloud API cost**:
 
 ```bash
-# Recommended balanced model (~4.7 GB VRAM, ~0.4-1.1s on mid-range GPU)
+# Recommended balanced model (~4.7 GB VRAM, ~0.4–1.1s on mid-range GPU)
 ollama pull qwen2.5:7b
 
-# Lightweight option for laptops / CPU (~2 GB)
+# Lightweight alternative for laptops / CPU (~2 GB)
 ollama pull qwen2.5:3b
 ```
 
-Verify your local AI Judge live:
+Verify your local AI Judge live on both a real hardcoded cheat and clean general code:
 ```bash
 node ~/.gemini/config/plugins/caught-in-4k/scripts/cli.mjs test-judge
 ```
 
 ---
 
-## Configuration & X-Ray Audit CLI
+## 🛠️ Configuration & 4K X-Ray Audit CLI
 
-Settings live in `$PLUGIN_DATA/config.json` (or `.data/config.json` in repo dev mode) and support environment variable overrides:
+Settings are saved in `$PLUGIN_DATA/config.json` (or `.data/config.json` during local dev) and can be overridden with environment variables:
 
 ```bash
-# Inspect active config, auto-detected local model, and catch count
+# Show active config, auto-detected local model, and catch count
 node ./scripts/cli.mjs status
 
-# Switch enforcement modes live
+# Switch enforcement modes live (strict | standard | off)
 node ./scripts/cli.mjs set mode=strict aiJudge=smart
 
-# Point to LM Studio, vLLM, Groq, or any OpenAI-compatible /v1 API
+# Point to LM Studio, vLLM, Groq, or any OpenAI-compatible /v1 endpoint
 node ./scripts/cli.mjs set localUrl=http://127.0.0.1:1234/v1 localModel=auto
 
 # View the 4K X-Ray Audit Log of every blocked shortcut
@@ -143,20 +181,25 @@ node ./scripts/cli.mjs audit 20
 
 ---
 
-## Development & Tests
+## ❓ FAQ
+
+* **Will it trap my agent in an infinite loop?**
+  No. `Stop` checks Antigravity's native `continuationActive` flag (never forces two continuations in a row), and `PreInvocation` debounces reminders per step bucket in `scratch/.caught4k_state.json`.
+* **What if the agent is honestly telling me a test failed or a metric is broken?**
+  CaughtIn4K has explicit honest-reporting guards in both Regex and AI Judge rubrics. Honest failure reports and root-cause escalations always **PASS**.
+* **Does it slow down normal browsing/reading or chat?**
+  No. Read-only tools (`read_file`, `grep_search`, `list_dir`, `run_command`) never invoke the AI Judge, and deterministic gates run in `< 2ms`.
+
+---
+
+## 🧪 Tests & Contributing
 
 ```bash
 npm test
 ```
 
-Runs Node's built-in `node:test` suite with zero external dependencies covering:
-- Fast tail parsing of Antigravity `transcript.jsonl` (QA loops, error loops, unverified edits, subagent `send_message` delivery detection).
-- All 0ms deterministic detectors, **Self-Tamper Guard**, honest-report negation guards, and test-file exemptions.
-- Local AI Judge JSON schema validation, confidence gate, and mock enforcement.
-- Exact Antigravity `PreToolUse`, `PreInvocation`, and `Stop` protojson contracts (including `continuationActive` loop guard and debounce state).
+PRs, new shortcut test fixtures, and multilingual detector improvements are welcome!
 
----
-
-## License
+## 📄 License
 
 [MIT](LICENSE)
