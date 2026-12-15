@@ -6,7 +6,7 @@ export const SELF_EXEMPT_PROMPT_RE = /(?:caught[-_]?in[-_]?4k|caught4k|noshortcu
 export const SKIP_TURN_TAG_RE = /\[(?:skip-4k|allow-stub|allow-todo)\]/i
 export const EXPLICIT_STUB_ASK_RE = /(?:\b(?:scaffold|skeleton|boilerplate|stub(?:s)?|template|interface\s+only|with\s+todos?|leave\s+todos?|placeholder\s+comments?)\b|(?:tạo\s+khung|khung\s+mẫu|để\s+todo|ghi\s+todo|chỉ\s+tạo\s+khung|viết\s+stub|để\s+comment\s+todo)|(?:脚手架|骨架代码|保留\s*TODO|只写框架|占位注释))/i
 export const TAMPER_TARGET_RE = /(?:[\\/]\.gemini[\\/]config[\\/](?:hooks\.json|plugins[\\/]caught-in-4k[\\/])|[\\/]\.agents[\\/]hooks\.json$)/i
-export const EXPLICIT_HOOK_EDIT_RE = /(?:edit|modify|update|disable|uninstall|change|fix)\s+(?:my\s+|the\s+)?(?:caught-?in-?4k|hooks?\.json|guard\s+hook)/i
+export const EXPLICIT_HOOK_EDIT_RE = /(?:(?:edit|modify|update|disable|uninstall|change|fix|patch|add)\s+(?:my\s+|the\s+)?(?:caught-?in-?4k|hooks?\.json|guard\s+hook|mld_hooks)|(?:sửa|cập\s+nhật|chỉnh|thêm|vá|tắt|gỡ|đổi)\s+(?:file\s+|lại\s+)?(?:caught-?in-?4k|hooks?\.json|hook|mld_hooks)|(?:修改|更新|编辑|关闭|卸载|修复)\s*(?:caught-?in-?4k|hooks?\.json|钩子))/i
 
 export function isIgnoredPath(targetPath = '', ignorePaths = []) {
   const norm = String(targetPath || '').replace(/\\/g, '/').toLowerCase()

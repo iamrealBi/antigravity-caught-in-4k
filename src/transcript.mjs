@@ -127,7 +127,10 @@ export function analyzeTranscriptEntries(entries = [], fallbackUserInput = '') {
       }
     } else if (e?.type === 'GENERIC' && typeof e.content === 'string') {
       const txt = e.content
-      const looksLikeCmd = /Command exited with code \d+/i.test(txt) || pendingToolNames.includes('run_command')
+      const isReadFileOut = /^(?:Showing lines \d+-\d+ of \d+|The following lines )/m.test(txt)
+      const hasExitLine = /Command exited with code \d+/i.test(txt)
+      const onlyCmdPending = pendingToolNames.length === 1 && pendingToolNames[0] === 'run_command'
+      const looksLikeCmd = !isReadFileOut && (hasExitLine || onlyCmdPending)
       if (looksLikeCmd && /Command exited with code|Traceback|AssertionError|FAIL|PASS|Error:/i.test(txt)) {
         const failM = TOOL_FAIL_RE.exec(txt)
         const exitedZero = /Command exited with code 0\b/i.test(txt)

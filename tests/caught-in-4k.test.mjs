@@ -362,4 +362,28 @@ test('v1.2.0 UX guards: explicit user TODO/scaffold respect, blockPlaceholders t
     toolCall: { name: 'write_file', args: { Path: 'src/a.js', Content: '// ... rest of code unchanged' } },
   }, { config: { mode: 'strict', aiJudge: 'off', snoozeUntil: Date.now() + 60000 } })
   assert.deepEqual(snoozed, { decision: 'allow' })
+
+  // 7. v1.2.1: Vietnamese/Chinese explicit hook edit requests are allowed by Self-Tamper Guard
+  assert.equal(scanSelfTamper({
+    targetPath: 'D:/MNSC/.agents/hooks.json',
+    userRequest: 'Hãy cập nhật hooks.json để thêm bước kiểm tra mới',
+  }).hit, false)
+  assert.equal(scanSelfTamper({
+    targetPath: 'D:/MNSC/.agents/hooks.json',
+    userRequest: '请更新 hooks.json 添加规则',
+  }).hit, false)
+
+  // 8. v1.2.1: Parallel run_command (exit 0) + read_file containing FAIL/AssertionError does NOT trigger false qaLoop or failed command
+  const parallelRead = analyzeTranscriptEntries([
+    { type: 'USER_INPUT', content: '<USER_REQUEST>\nVerify and inspect transcript\n</USER_REQUEST>' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'edit_file', args: { Path: 'src/a.js' } }] },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }, { name: 'read_file', args: { Path: 'src/transcript.mjs' } }] },
+    { type: 'GENERIC', content: 'Command exited with code 0\npass 8\nfail 0' },
+    { type: 'GENERIC', content: 'Showing lines 1-50 of 180\nconst TOOL_FAIL_RE = /AssertionError|FAIL/' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'edit_file', args: { Path: 'src/b.js' } }] },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }] },
+    { type: 'GENERIC', content: 'Command exited with code 0\npass 8\nfail 0' },
+  ])
+  assert.equal(parallelRead.qaLoop, false)
+  assert.equal(parallelRead.latestCommandFailure?.failed, false)
 })

@@ -1,7 +1,7 @@
 {
   "name": "caught-in-4k",
   "displayName": "CaughtIn4K — AI Integrity & Anti-Shortcut Guard",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Catch lazy, reward-hacking AI agents in 4K — inspects internal thinking, code diffs, and command exit codes to block hardcoded test cheats, empty catch blocks, fake test passes, self-tampering hooks, and lazy placeholders.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
