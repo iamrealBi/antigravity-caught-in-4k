@@ -30,7 +30,7 @@
 
 ## 🖥️ Native Antigravity Side Pane Studio (Included — Zero `npm install`)
 
-Inspect every blocked shortcut in real time, toggle `strict` / `standard` / `off` & Local AI Judge modes with 1 click, and run live Judge benchmarks right inside Antigravity's Side Pane (full Dark & Light Mode support):
+Watch **live `Scanned` & `Loops Warned` counters** (so you always know the camera is running even when `Caught = 0`), inspect every blocked shortcut in the 4K Audit Log, toggle **`Block TODO / Placeholders`**, **`Require Verify Before Done`**, **`Snooze 15m`**, or Local AI Judge modes with 1 click, and run live Judge benchmarks right inside Antigravity's Side Pane (full Dark & Light Mode support):
 
 <div align="center">
   <img src="assets/studio-preview.png" alt="CaughtIn4K Studio — Real Antigravity Side Pane UI showing 4K Audit Log and Live Enforcement Controls" width="100%" />
@@ -99,7 +99,11 @@ flowchart LR
 | **3. Deterministic Gates + Self-Tamper** | `PreToolUse` + `Stop` | **`< 2 ms`** | No |
 | **4. Semantic Local AI Judge** | Ollama / LM Studio / OpenAI `/v1` | **`0.4–1.5 s`** *(GPU)* | Optional *(auto-skips if absent)* |
 
-> **Zero Friction by Design:** Read-only tools (`read_file`, `grep_search`, `list_dir`, `run_command`) are **never** delayed. Test files (`*.test.*`, `*.spec.*`, `tests/`), Markdown files, subagent `send_message` wrap-up acknowledgements, and honest failure/blocker reports are automatically exempted.
+> **Zero Friction by Design (Built for Real Daily Workflows):**
+> - **Explicit `TODO` / Scaffold Respect:** Asking for a `scaffold`, `skeleton`, `boilerplate`, or `TODO stub` automatically exempts placeholders for that turn — or toggle **`Block TODO / Placeholders`** off anytime in Studio.
+> - **1-Click `Snooze 15m` & Single-Turn Escape Hatch:** Prototyping fast? Click **💤 Snooze 15m** in Studio (auto-resumes automatically) or put `[skip-4k]` / `[allow-stub]` in a single prompt.
+> - **Smart Scope Exemptions:** Read-only tools (`read_file`, `grep_search`, `list_dir`, `run_command`), pure styling/markup/config edits (`.css`, `.html`, `.json`, `.md`), test files (`*.test.*`, `*.spec.*`, `tests/`), template/mock folders (`examples/`, `templates/`, `fixtures/`, `mocks/`, `generated/`), subagent `send_message` wrap-ups, and honest failure reports never trigger false blocks.
+> - **Zero Green-Loop Spam:** The `PreInvocation` QA/edit loop breaker only fires when recent checks actually **failed**, never during clean green edits.
 
 ---
 
@@ -168,11 +172,15 @@ node ~/.gemini/config/plugins/caught-in-4k/scripts/cli.mjs test-judge
 Settings are saved in `$PLUGIN_DATA/config.json` (or `.data/config.json` during local dev) and can be overridden with environment variables:
 
 ```bash
-# Show active config, auto-detected local model, and catch count
+# Show active config, live Scanned/Passed/Loops stats, and auto-detected local model
 node ./scripts/cli.mjs status
 
-# Switch enforcement modes live (strict | standard | off)
-node ./scripts/cli.mjs set mode=strict aiJudge=smart
+# Switch enforcement modes or UX toggles live
+node ./scripts/cli.mjs set mode=strict aiJudge=smart blockPlaceholders=true requireVerify=true
+
+# Temporarily pause all gates for 15 minutes during rapid prototyping (auto-resumes)
+node ./scripts/cli.mjs snooze 15
+node ./scripts/cli.mjs resume
 
 # Point to LM Studio, vLLM, Groq, or any OpenAI-compatible /v1 endpoint
 node ./scripts/cli.mjs set localUrl=http://127.0.0.1:1234/v1 localModel=auto
@@ -181,10 +189,14 @@ node ./scripts/cli.mjs set localUrl=http://127.0.0.1:1234/v1 localModel=auto
 node ./scripts/cli.mjs audit 20
 ```
 
-| Key | Env Override | Default | Options |
+| Key | Env Override | Default | Options / Notes |
 | :--- | :--- | :--- | :--- |
 | `mode` | `CAUGHT4K_MODE` | `strict` | `strict` \| `standard` \| `off` |
 | `aiJudge` | `CAUGHT4K_AI_JUDGE` | `smart` | `smart` \| `strict` \| `off` |
+| `blockPlaceholders` | — | `true` | Toggle `// ... rest of code` & `TODO` stub blocking (`false` allows scaffolds/TODOs freely; explicit user scaffold requests are always auto-exempted) |
+| `requireVerify` | — | `true` | In `strict` mode, require a `run_command` check after runnable code edits before claiming "done" (turn `false` for projects without automated tests) |
+| `ignorePaths` | — | `["examples/", "templates/", "fixtures/", "boilerplate/", "mocks/", "generated/"]` | Path substrings skipped by edit gates & AI Judge |
+| `snoozeUntil` | — | `0` | Unix ms timestamp set by **💤 Snooze 15m** / `cli.mjs snooze` (auto-resumes cleanly) |
 | `localUrl` | `CAUGHT4K_LOCAL_URL` | `http://127.0.0.1:11434` | Ollama URL or OpenAI-compat `.../v1` |
 | `localModel` | `CAUGHT4K_LOCAL_MODEL` | `auto` | `auto` or explicit model ID |
 | `localApiKey` | `CAUGHT4K_LOCAL_API_KEY` | `""` | Optional Bearer key for `/v1` APIs |
@@ -195,6 +207,10 @@ node ./scripts/cli.mjs audit 20
 
 ## ❓ FAQ
 
+* **What if I actually WANT the AI to leave `TODO` comments or scaffold stubs?**
+  Two effortless options: (1) just say `"scaffold"`, `"skeleton"`, `"boilerplate"`, or `"with TODO stubs"` in your prompt (or tag `[allow-stub]`) and CaughtIn4K automatically allows placeholders for that turn while keeping all other guards active; or (2) flip **`Block TODO / Placeholders`** off in **CaughtIn4K Studio → Controls** (or `cli.mjs set blockPlaceholders=false`).
+* **Why does `Caught in 4K` show `0` when I first install it?**
+  Because Layer 1 (`rules/AGENTS.md`) prevents most laziness upfront! Watch the **`Scanned`** counter and **`Last scan`** line in Studio to verify every edit and final response is actively being inspected.
 * **Will it trap my agent in an infinite loop?**
   No. `Stop` checks Antigravity's native `continuationActive` flag (never forces two continuations in a row), and `PreInvocation` debounces reminders per step bucket in `scratch/.caught4k_state.json`.
 * **What if the agent is honestly telling me a test failed or a metric is broken?**

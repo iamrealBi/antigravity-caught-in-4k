@@ -45,6 +45,19 @@ async function main() {
     return
   }
 
+  if (cmd === 'snooze') {
+    const mins = Math.max(1, Math.min(240, Number(rest[0] || 15) || 15))
+    const saved = saveConfig({ snoozeUntil: Date.now() + mins * 60 * 1000 })
+    console.log(`CaughtIn4K snoozed for ${mins} minutes (until ${new Date(saved.snoozeUntil).toISOString()}). Run 'resume' anytime to re-enable early.`)
+    return
+  }
+
+  if (cmd === 'resume') {
+    saveConfig({ snoozeUntil: 0 })
+    console.log('CaughtIn4K resumed — all integrity gates active.')
+    return
+  }
+
   if (cmd === 'audit') {
     const limit = Math.max(1, Number(rest[0] || 20) || 20)
     const rows = readAudit(limit)
@@ -88,7 +101,7 @@ async function main() {
     return
   }
 
-  console.log('CaughtIn4K CLI\nCommands: status | set key=val ... | audit [limit] | test-judge')
+  console.log('CaughtIn4K CLI\nCommands: status | set key=val ... | snooze [minutes] | resume | audit [limit] | test-judge')
 }
 
 main().catch((e) => {

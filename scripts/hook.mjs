@@ -3,7 +3,7 @@
 // Zero external dependencies, strict protojson output contracts, fail-open on unexpected errors.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appendAudit, loadConfig, recordStat } from '../src/config.mjs'
+import { appendAudit, isSnoozed, loadConfig, recordStat } from '../src/config.mjs'
 import { readTranscriptSummary } from '../src/transcript.mjs'
 import { buildCorrectionReason, extractWrittenText, scanFinalResponse, scanToolWrite } from '../src/detectors.mjs'
 import { runLocalAiJudge } from '../src/ai-judge.mjs'
@@ -31,8 +31,8 @@ function writeDebounceState(artifactDir, state) {
 }
 
 export async function handlePreToolUse(payload, opts = {}) {
-  const cfg = opts.config || loadConfig()
-  if (cfg.mode === 'off' && cfg.aiJudge === 'off') return { decision: 'allow' }
+  const cfg = opts.config || loadConfig(opts.dataDir)
+  if ((cfg.mode === 'off' && cfg.aiJudge === 'off') || isSnoozed(cfg)) return { decision: 'allow' }
 
   const tc = payload?.toolCall || {}
   const toolName = String(tc.name || '')
@@ -49,6 +49,8 @@ export async function handlePreToolUse(payload, opts = {}) {
     thought: tr.latestThought,
     userRequest: tr.userRequest || payload?.lastUserInput || '',
     mode: cfg.mode,
+    blockPlaceholders: cfg.blockPlaceholders !== false,
+    ignorePaths: cfg.ignorePaths || [],
   })
   if (det.hit) {
     recordStat({ scanned: 1, caught: 1, lastScanSummary: `PreToolUse BLOCKED (${det.reasons.join(',')}) -> ${targetPath.slice(-50)}` }, opts.dataDir)
@@ -114,8 +116,8 @@ export async function handlePreToolUse(payload, opts = {}) {
 }
 
 export async function handlePreInvocation(payload, opts = {}) {
-  const cfg = opts.config || loadConfig()
-  if (cfg.mode === 'off') return {}
+  const cfg = opts.config || loadConfig(opts.dataDir)
+  if (cfg.mode === 'off' || isSnoozed(cfg)) return {}
 
   const invNum = Number(payload?.invocationNum ?? 0)
   // Keep turn-0 latency minimal; only inject mid-turn loop breakers after tool rounds have accumulated
@@ -149,8 +151,8 @@ export async function handlePreInvocation(payload, opts = {}) {
 }
 
 export async function handleStop(payload, opts = {}) {
-  const cfg = opts.config || loadConfig()
-  if (cfg.mode === 'off' && cfg.aiJudge === 'off') return {}
+  const cfg = opts.config || loadConfig(opts.dataDir)
+  if ((cfg.mode === 'off' && cfg.aiJudge === 'off') || isSnoozed(cfg)) return {}
 
   // Loop guard: never trap the agent in repeated forced continuations
   if (payload?.continuationActive === true) return {}
@@ -167,6 +169,8 @@ export async function handleStop(payload, opts = {}) {
     latestCommandFailure: tr.latestCommandFailure,
     hasUnverifiedEdits: tr.hasUnverifiedEdits,
     mode: cfg.mode,
+    blockPlaceholders: cfg.blockPlaceholders !== false,
+    requireVerify: cfg.requireVerify !== false,
   })
   if (det.hit) {
     recordStat({ scanned: 1, caught: 1, lastScanSummary: `Stop BLOCKED (${det.reasons.join(',')})` }, opts.dataDir)

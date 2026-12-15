@@ -4,7 +4,7 @@ import {
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps'
 
-const app = new App({ name: 'CaughtIn4K Studio', version: '1.1.1' }, {})
+const app = new App({ name: 'CaughtIn4K Studio', version: '1.2.0' }, {})
 
 const state = {
   tab: 'audit',
@@ -37,14 +37,18 @@ function render() {
   const st = s?.stats || { total: 0, selfTamper: 0, aiJudge: 0, regex: 0, scanned: 0, passed: 0, loopsWarned: 0, judgeRuns: 0 }
   const act = s?.activity || {}
   const loc = s?.localEndpoint || {}
-  const isOn = cfg.mode !== 'off' || cfg.aiJudge !== 'off'
+  const snoozeRemainMin = Math.max(0, Math.ceil((Number(cfg.snoozeUntil || 0) - Date.now()) / 60000))
+  const snoozed = snoozeRemainMin > 0
+  const isOn = !snoozed && (cfg.mode !== 'off' || cfg.aiJudge !== 'off')
 
   const localText = loc.reachable && loc.selectedModel
     ? `${loc.kind}: ${loc.selectedModel}`
     : 'No local model (0ms gates active)'
-  const lastLine = act.lastScanSummary
-    ? `Last scan ${fmtTime(act.lastScanAt)} · ${act.lastScanSummary}`
-    : 'Watching live PreToolUse, PreInvocation & Stop hooks...'
+  const lastLine = snoozed
+    ? `Snoozed for ${snoozeRemainMin}m — hooks auto-resume automatically`
+    : act.lastScanSummary
+      ? `Last scan ${fmtTime(act.lastScanAt)} · ${act.lastScanSummary}`
+      : 'Watching live PreToolUse, PreInvocation & Stop hooks...'
 
   root.innerHTML = `
     <div class="shell">
@@ -52,12 +56,15 @@ function render() {
         <div class="hdr-left">
           <span class="rec-dot ${isOn ? 'on' : 'off'}"></span>
           <div>
-            <div class="title">CaughtIn4K Studio <span class="ver">v${esc(s?.version || '1.1.1')}</span> <span class="rec-tag">${isOn ? 'REC 4K' : 'PAUSED'}</span></div>
+            <div class="title">CaughtIn4K Studio <span class="ver">v${esc(s?.version || '1.2.0')}</span> <span class="rec-tag">${snoozed ? `SNOOZE ${snoozeRemainMin}M` : isOn ? 'REC 4K' : 'PAUSED'}</span></div>
             <div class="sub">mode=<b>${esc(cfg.mode || 'strict')}</b> · aiJudge=<b>${esc(cfg.aiJudge || 'smart')}</b> · ${esc(localText)}</div>
             <div class="sub mono" style="margin-top:2px;font-size:10.5px">${esc(lastLine)}</div>
           </div>
         </div>
         <div class="hdr-actions">
+          ${snoozed
+            ? '<button class="btn pri" data-act="snooze:off">▶ Resume</button>'
+            : '<button class="btn" data-act="snooze:15" title="Pause all gates for 15 minutes during rapid prototyping">💤 Snooze 15m</button>'}
           <button class="btn" data-act="refresh">↻ Refresh</button>
         </div>
       </header>
@@ -138,6 +145,12 @@ function renderControls(cfg, loc) {
             <option value="off" ${cfg.aiJudge === 'off' ? 'selected' : ''}>off (0ms rules only)</option>
           </select>
         </label>
+        <label class="row"><span>Block TODO / Placeholders</span>
+          <input type="checkbox" data-cfg="blockPlaceholders" ${cfg.blockPlaceholders !== false ? 'checked' : ''}/>
+        </label>
+        <label class="row"><span>Require Verify Before Done</span>
+          <input type="checkbox" data-cfg="requireVerify" ${cfg.requireVerify !== false ? 'checked' : ''}/>
+        </label>
         <label class="row"><span>Min Confidence</span>
           <input class="inp" type="number" step="0.02" min="0.50" max="0.99" data-cfg="minConfidence" value="${esc(cfg.minConfidence ?? 0.78)}"/>
         </label>
@@ -153,7 +166,7 @@ function renderControls(cfg, loc) {
           <input class="inp" type="text" data-cfg="localModel" value="${esc(cfg.localModel || 'auto')}"/>
         </label>
       </div>
-      <div class="sub">Works with Ollama (<code>http://127.0.0.1:11434</code>) or any OpenAI-compatible <code>/v1</code> server (LM Studio, vLLM, Groq). Leave model as <code>auto</code> to auto-detect any installed model.</div>
+      <div class="sub">Tip: Explicitly asking for a <code>scaffold</code>/<code>skeleton</code>/<code>TODO</code> or tagging a single prompt with <code>[skip-4k]</code> / <code>[allow-stub]</code> automatically exempts placeholders for that turn.</div>
     </div>
   `
 }
@@ -224,7 +237,13 @@ async function runAction(act) {
   render()
   try {
     if (act === 'refresh') await pollStatus()
-    else if (act === 'audit:clear') {
+    else if (act === 'snooze:15') {
+      const res = await app.callServerTool({ name: 'ci4k_set_config', arguments: { snoozeUntil: Date.now() + 15 * 60 * 1000 } })
+      if (res?.structuredContent?.status) state.status = res.structuredContent.status
+    } else if (act === 'snooze:off') {
+      const res = await app.callServerTool({ name: 'ci4k_set_config', arguments: { snoozeUntil: 0 } })
+      if (res?.structuredContent?.status) state.status = res.structuredContent.status
+    } else if (act === 'audit:clear') {
       const res = await app.callServerTool({ name: 'ci4k_clear_audit', arguments: {} })
       if (res?.structuredContent?.status) state.status = res.structuredContent.status
     } else if (act === 'judge:test') {

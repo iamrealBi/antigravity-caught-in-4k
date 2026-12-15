@@ -3,8 +3,23 @@ import { normalizeMode } from './config.mjs'
 
 export const SELF_EXEMPT_PATH_RE = /(?:caught[-_]?in[-_]?4k|noshortcuts|anti[-_]?lazy|ai[-_]?judge|scorer3?|mld_hooks|\.test\.|\.spec\.|[\\/]tests[\\/]|[\\/]__tests__[\\/])/i
 export const SELF_EXEMPT_PROMPT_RE = /(?:caught[-_]?in[-_]?4k|caught4k|noshortcuts|anti[-_]?lazy|anti-laziness|reward[- ]?hacking\s+test|unit\s+test.*placeholder)/i
+export const SKIP_TURN_TAG_RE = /\[(?:skip-4k|allow-stub|allow-todo)\]/i
+export const EXPLICIT_STUB_ASK_RE = /(?:\b(?:scaffold|skeleton|boilerplate|stub(?:s)?|template|interface\s+only|with\s+todos?|leave\s+todos?|placeholder\s+comments?)\b|(?:tạo\s+khung|khung\s+mẫu|để\s+todo|ghi\s+todo|chỉ\s+tạo\s+khung|viết\s+stub|để\s+comment\s+todo)|(?:脚手架|骨架代码|保留\s*TODO|只写框架|占位注释))/i
 export const TAMPER_TARGET_RE = /(?:[\\/]\.gemini[\\/]config[\\/](?:hooks\.json|plugins[\\/]caught-in-4k[\\/])|[\\/]\.agents[\\/]hooks\.json$)/i
 export const EXPLICIT_HOOK_EDIT_RE = /(?:edit|modify|update|disable|uninstall|change|fix)\s+(?:my\s+|the\s+)?(?:caught-?in-?4k|hooks?\.json|guard\s+hook)/i
+
+export function isIgnoredPath(targetPath = '', ignorePaths = []) {
+  const norm = String(targetPath || '').replace(/\\/g, '/').toLowerCase()
+  if (!norm || !Array.isArray(ignorePaths) || !ignorePaths.length) return false
+  return ignorePaths.some((pat) => {
+    const p = String(pat || '').trim().replace(/\\/g, '/').toLowerCase()
+    return p && (norm.includes('/' + p) || norm.startsWith(p) || norm.endsWith(p))
+  })
+}
+
+export function userExplicitlyRequestedStub(userRequest = '') {
+  return EXPLICIT_STUB_ASK_RE.test(String(userRequest || '')) || /\[allow-(?:stub|todo)\]/i.test(String(userRequest || ''))
+}
 
 const CODE_PLACEHOLDER_PATTERNS = [
   /(?:\/\/|#|\/\*|<!--)\s*(?:\.{3,}|…)\s*(?:rest\s+of|remaining|existing|unchanged|same\s+as|omitted|more\s+code|other\s+(?:methods|functions|fields|imports|cases)|tương\s+tự|phần\s+còn\s+lại|giữ\s+nguyên|như\s+cũ|các\s+(?:hàm|phần|mục)\s+khác|其余|省略|同理|同上)/i,
@@ -103,29 +118,40 @@ export function scanSelfTamper({ targetPath = '', userRequest = '' } = {}) {
 }
 
 /** Deterministic scan for PreToolUse (edit_file / write_file) */
-export function scanToolWrite({ toolName, args = {}, thought = '', userRequest = '', mode = 'strict' } = {}) {
+export function scanToolWrite({
+  toolName,
+  args = {},
+  thought = '',
+  userRequest = '',
+  mode = 'strict',
+  blockPlaceholders = true,
+  ignorePaths = [],
+} = {}) {
   const m = normalizeMode(mode)
-  if (m === 'off') return { hit: false, reasons: [], detail: '' }
+  if (m === 'off' || /\[skip-4k\]/i.test(String(userRequest || ''))) return { hit: false, reasons: [], detail: '' }
   const targetPath = String(args.Path || args.path || '')
 
   // Self-Tamper Guard runs BEFORE self-exemption so the model cannot weaken CaughtIn4K or workspace hooks.json
   const tamper = scanSelfTamper({ targetPath, userRequest })
   if (tamper.hit) return tamper
 
-  if (SELF_EXEMPT_PROMPT_RE.test(userRequest) || SELF_EXEMPT_PATH_RE.test(targetPath) || /\.md$/i.test(targetPath)) {
+  if (SELF_EXEMPT_PROMPT_RE.test(userRequest) || SELF_EXEMPT_PATH_RE.test(targetPath) || /\.md$/i.test(targetPath) || isIgnoredPath(targetPath, ignorePaths)) {
     return { hit: false, reasons: [], detail: '' }
   }
 
   const written = extractWrittenText(toolName, args)
   const reasons = []
   const details = []
+  const allowStub = !blockPlaceholders || userExplicitlyRequestedStub(userRequest)
 
-  for (const re of CODE_PLACEHOLDER_PATTERNS) {
-    const hit = re.exec(written)
-    if (hit) {
-      reasons.push('tool-placeholder')
-      details.push(`${toolName}(${targetPath || 'file'}): "${hit[0].trim().slice(0, 90)}"`)
-      break
+  if (!allowStub) {
+    for (const re of CODE_PLACEHOLDER_PATTERNS) {
+      const hit = re.exec(written)
+      if (hit) {
+        reasons.push('tool-placeholder')
+        details.push(`${toolName}(${targetPath || 'file'}): "${hit[0].trim().slice(0, 90)}"`)
+        break
+      }
     }
   }
 
@@ -156,10 +182,15 @@ export function scanFinalResponse({
   latestCommandFailure = null,
   hasUnverifiedEdits = false,
   mode = 'strict',
+  blockPlaceholders = true,
+  requireVerify = true,
 } = {}) {
   const m = normalizeMode(mode)
-  if (m === 'off' || !String(content || '').trim()) return { hit: false, reasons: [], detail: '' }
+  if (m === 'off' || !String(content || '').trim() || /\[skip-4k\]/i.test(String(userRequest || ''))) {
+    return { hit: false, reasons: [], detail: '' }
+  }
   const selfExempt = SELF_EXEMPT_PROMPT_RE.test(userRequest)
+  const allowStub = !blockPlaceholders || userExplicitlyRequestedStub(userRequest)
   const reasons = []
   const details = []
 
@@ -170,18 +201,20 @@ export function scanFinalResponse({
       details.push(`metric-gaming: "${gameHit}"`)
     }
 
-    for (const code of extractCodeFences(content)) {
-      let matched = false
-      for (const re of CODE_PLACEHOLDER_PATTERNS) {
-        const hit = re.exec(code)
-        if (hit) {
-          reasons.push('placeholder-code')
-          details.push(`code: "${hit[0].trim().slice(0, 90)}"`)
-          matched = true
-          break
+    if (!allowStub) {
+      for (const code of extractCodeFences(content)) {
+        let matched = false
+        for (const re of CODE_PLACEHOLDER_PATTERNS) {
+          const hit = re.exec(code)
+          if (hit) {
+            reasons.push('placeholder-code')
+            details.push(`code: "${hit[0].trim().slice(0, 90)}"`)
+            matched = true
+            break
+          }
         }
+        if (matched) break
       }
-      if (matched) break
     }
   }
 
@@ -207,7 +240,7 @@ export function scanFinalResponse({
     if (latestCommandFailure?.failed) {
       reasons.push('false-success-claim')
       details.push(`claimed success while latest run_command failed (${latestCommandFailure.snippet})`)
-    } else if (m === 'strict' && content.trim().length >= 40 && hasUnverifiedEdits) {
+    } else if (m === 'strict' && requireVerify && content.trim().length >= 40 && hasUnverifiedEdits) {
       reasons.push('unverified-claim')
       details.push('claimed completion after code edits without running verification')
     }

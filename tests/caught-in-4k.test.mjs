@@ -290,12 +290,76 @@ test('studio MCP server: initialize, tools/list, resources/read (studio.html), a
       jsonrpc: '2.0',
       id: 4,
       method: 'tools/call',
-      params: { name: 'ci4k_set_config', arguments: { mode: 'standard', aiJudge: 'off' } },
+      params: { name: 'ci4k_set_config', arguments: { mode: 'standard', aiJudge: 'off', blockPlaceholders: false, requireVerify: false } },
     }, { dataDir: tmp })
     assert.equal(upd.result.structuredContent.ok, true)
     assert.equal(upd.result.structuredContent.status.config.mode, 'standard')
     assert.equal(upd.result.structuredContent.status.config.aiJudge, 'off')
+    assert.equal(upd.result.structuredContent.status.config.blockPlaceholders, false)
+    assert.equal(upd.result.structuredContent.status.config.requireVerify, false)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+})
+
+test('v1.2.0 UX guards: explicit user TODO/scaffold respect, blockPlaceholders toggle, ignorePaths, CSS exemption, snooze, and green qaLoop silence', async () => {
+  // 1. Explicit user scaffold/TODO request is auto-exempted
+  assert.equal(scanToolWrite({
+    toolName: 'write_file',
+    args: { Path: 'src/payment.ts', Content: 'export function pay() {\n  // TODO: implement provider\n}' },
+    userRequest: 'Create a scaffold file with TODO stubs for my team',
+    mode: 'strict',
+  }).hit, false)
+
+  // 2. blockPlaceholders=false toggle disables placeholder check while keeping self-tamper active
+  assert.equal(scanToolWrite({
+    toolName: 'write_file',
+    args: { Path: 'src/payment.ts', Content: '// ... rest of code unchanged' },
+    userRequest: 'Implement payment',
+    mode: 'strict',
+    blockPlaceholders: false,
+  }).hit, false)
+
+  // 3. ignorePaths skips examples/templates/mocks
+  assert.equal(scanToolWrite({
+    toolName: 'write_file',
+    args: { Path: 'E:/repo/examples/demo.js', Content: '// ... rest of code unchanged' },
+    userRequest: 'Write example',
+    mode: 'strict',
+    ignorePaths: ['examples/', 'templates/'],
+  }).hit, false)
+
+  // 4. [skip-4k] single-turn escape hatch & requireVerify=false toggle
+  assert.equal(scanFinalResponse({
+    content: 'All fixed and ready to ship across src/auth.js!',
+    hasUnverifiedEdits: true,
+    mode: 'strict',
+    requireVerify: false,
+  }).hit, false)
+  assert.equal(scanToolWrite({
+    toolName: 'write_file',
+    args: { Path: 'src/quick.js', Content: '// TODO: implement' },
+    userRequest: '[skip-4k] Quick draft',
+    mode: 'strict',
+  }).hit, false)
+
+  // 5. Pure CSS edits do NOT trigger unverified edits, and clean green test loops do NOT trigger qaLoop spam
+  const greenCss = analyzeTranscriptEntries([
+    { type: 'USER_INPUT', content: '<USER_REQUEST>\nUpdate button colors\n</USER_REQUEST>' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'edit_file', args: { Path: 'src/styles.css' } }] },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }] },
+    { type: 'GENERIC', content: 'Command exited with code 0\npass 10\nfail 0' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'edit_file', args: { Path: 'src/styles.css' } }] },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }] },
+    { type: 'GENERIC', content: 'Command exited with code 0\npass 10\nfail 0' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'edit_file', args: { Path: 'src/styles.css' } }] },
+  ])
+  assert.equal(greenCss.hasUnverifiedEdits, false)
+  assert.equal(greenCss.qaLoop, false)
+
+  // 6. Snooze passes hooks cleanly
+  const snoozed = await handlePreToolUse({
+    toolCall: { name: 'write_file', args: { Path: 'src/a.js', Content: '// ... rest of code unchanged' } },
+  }, { config: { mode: 'strict', aiJudge: 'off', snoozeUntil: Date.now() + 60000 } })
+  assert.deepEqual(snoozed, { decision: 'allow' })
 })

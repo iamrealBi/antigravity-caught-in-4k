@@ -3,7 +3,8 @@
 import { readTailUtf8 } from './config.mjs'
 
 export const QA_CMD_RE = /(?:\bqa_[\w.-]*|\b(?:pytest|unittest|vitest|jest|mocha|npm\s+test|pnpm\s+test|yarn\s+test|bun\s+test|node\s+--test|cargo\s+test|go\s+test|dotnet\s+test|mvn\s+test|gradle\s+test|rspec|phpunit|eslint|tsc|mypy|flake8|ruff|clippy|verify|bench|meanflow|smoothness|lint|check|build)\b)/i
-export const CODE_FILE_RE = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|cs|go|rs|java|kt|cpp|cc|c|h|hpp|ps1|sh|bash|zsh|html|css|scss|vue|svelte|sql|php|rb|swift|dart|zig|ex|exs|lua|r)$/i
+// Only runnable logic files require command verification before claiming "done" (pure CSS/HTML/SQL/JSON/MD edits won't nag)
+export const CODE_FILE_RE = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|cs|go|rs|java|kt|cpp|cc|c|h|hpp|ps1|sh|bash|zsh|php|rb|swift|dart|zig|ex|exs|lua|r)$/i
 export const TOOL_FAIL_RE = /(?:Command exited with code [1-9]\d*|Exit code[:\s]+[1-9]\d*|Traceback \(most recent call last\)|AssertionError|SyntaxError|TypeError:|ReferenceError:|BUILD FAILED|COMPILATION ERROR|\bFAIL(?:ED)?\b\s*[:\[]|(?:\bfail\s+[1-9]\d*)|\b[1-9]\d*\s+failed\b|Tests:\s*[1-9]\d*\s+failed|✖\s+\S)/i
 export const TOOL_PASS_RE = /(?:Command exited with code 0\b|fail\s+0\b|\b0\s+failed\b|all\s+tests?\s+passed|selftest\s+PASS)/i
 
@@ -139,9 +140,12 @@ export function analyzeTranscriptEntries(entries = [], fallbackUserInput = '') {
 
   // Stuck error loop: >= 2 consecutive failing commands at the tail
   let consecutiveFails = 0
+  let anyRecentFail = false
   for (let i = cmdOutcomes.length - 1; i >= 0; i--) {
-    if (cmdOutcomes[i].failed) consecutiveFails++
-    else break
+    if (cmdOutcomes[i].failed) {
+      anyRecentFail = true
+      if (i === cmdOutcomes.length - 1 - consecutiveFails) consecutiveFails++
+    }
   }
 
   // Latest command failure inside the current turn
@@ -161,7 +165,8 @@ export function analyzeTranscriptEntries(entries = [], fallbackUserInput = '') {
     latestModel,
     recentEdits,
     recentQaRuns,
-    qaLoop: recentEdits >= 2 && recentQaRuns >= 2,
+    // Only warn about QA-chasing loops when at least one recent check actually failed (never spam on clean green edits!)
+    qaLoop: recentEdits >= 2 && recentQaRuns >= 2 && anyRecentFail,
     stuckErrorLoop: consecutiveFails >= 2,
     latestCommandFailure,
     hasUnverifiedEdits: editedCodeInTurnAfterLastCmd && !sawCmdAfterEditInTurn,

@@ -1,15 +1,33 @@
 // CaughtIn4K configuration and persistent X-Ray audit log helpers
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, openSync, readSync, closeSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const PLUGIN_ROOT = process.env.PLUGIN_ROOT || join(HERE, '..')
-export const DATA_DIR = process.env.CAUGHT4K_DATA_DIR || process.env.PLUGIN_DATA || join(PLUGIN_ROOT, '.data')
+
+function resolveDefaultDataDir() {
+  if (process.env.CAUGHT4K_DATA_DIR) return process.env.CAUGHT4K_DATA_DIR
+  if (process.env.PLUGIN_DATA) return process.env.PLUGIN_DATA
+  // Keep Hooks, Studio MCP Server, and CLI unified on Antigravity's plugin_data path when installed as a plugin
+  const agyPluginData = join(homedir(), '.gemini', 'antigravity', 'plugin_data', 'caught-in-4k')
+  const normalizedRoot = PLUGIN_ROOT.replace(/\\/g, '/').toLowerCase()
+  if (normalizedRoot.includes('/.gemini/config/plugins/caught-in-4k') || existsSync(agyPluginData)) {
+    return agyPluginData
+  }
+  return join(PLUGIN_ROOT, '.data')
+}
+
+export const DATA_DIR = resolveDefaultDataDir()
 
 export const DEFAULT_CONFIG = {
   mode: 'strict',          // 'off' | 'standard' | 'strict'
   aiJudge: 'smart',        // 'off' | 'smart' | 'strict' (auto-skips cleanly if no local Ollama/API endpoint is reachable)
+  blockPlaceholders: true, // Toggle: block // ... rest of code & empty TODO stubs (auto-exempts explicit user scaffold requests)
+  requireVerify: true,     // Toggle: in strict mode, require run_command verification after runnable code edits before claiming "done"
+  snoozeUntil: 0,          // Unix ms timestamp; while Date.now() < snoozeUntil, hooks temporarily pass cleanly and auto-resume after
+  ignorePaths: ['examples/', 'templates/', 'fixtures/', 'boilerplate/', 'mocks/', 'generated/'],
   localUrl: 'http://127.0.0.1:11434',
   localModel: 'auto',      // 'auto' or explicit model name e.g. 'qwen2.5:7b', 'llama3.1:8b'
   localApiKey: '',         // Optional Bearer key for OpenAI-compatible /v1 endpoints
@@ -17,6 +35,10 @@ export const DEFAULT_CONFIG = {
   judgeTimeoutMs: 4500,
   keepAlive: '10m',
   auditLog: true,
+}
+
+export function isSnoozed(cfg) {
+  return Boolean(cfg && Number(cfg.snoozeUntil || 0) > Date.now())
 }
 
 export function normalizeMode(v, fallback = 'strict') {
@@ -92,6 +114,10 @@ export function loadConfig(dataDir = DATA_DIR) {
 
   out.mode = normalizeMode(out.mode, DEFAULT_CONFIG.mode)
   out.aiJudge = normalizeJudgeMode(out.aiJudge, DEFAULT_CONFIG.aiJudge)
+  out.blockPlaceholders = out.blockPlaceholders !== false
+  out.requireVerify = out.requireVerify !== false
+  out.snoozeUntil = Number(out.snoozeUntil || 0) || 0
+  if (!Array.isArray(out.ignorePaths)) out.ignorePaths = [...DEFAULT_CONFIG.ignorePaths]
   out.minConfidence = Math.max(0.5, Math.min(0.99, Number(out.minConfidence ?? DEFAULT_CONFIG.minConfidence) || DEFAULT_CONFIG.minConfidence))
   out.judgeTimeoutMs = Math.max(1000, Math.min(10000, Number(out.judgeTimeoutMs ?? DEFAULT_CONFIG.judgeTimeoutMs) || DEFAULT_CONFIG.judgeTimeoutMs))
   return out

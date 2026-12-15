@@ -90,6 +90,10 @@ export const TOOLS = [
       properties: {
         mode: { type: 'string' },
         aiJudge: { type: 'string' },
+        blockPlaceholders: { type: 'boolean' },
+        requireVerify: { type: 'boolean' },
+        snoozeUntil: { type: 'number' },
+        ignorePaths: { type: 'array', items: { type: 'string' } },
         localUrl: { type: 'string' },
         localModel: { type: 'string' },
         localApiKey: { type: 'string' },
@@ -139,7 +143,7 @@ export async function handleToolCall(name, args = {}, opts = {}) {
 
   if (name === 'ci4k_set_config') {
     const patch = {}
-    for (const k of ['mode', 'aiJudge', 'localUrl', 'localModel', 'localApiKey', 'minConfidence', 'judgeTimeoutMs', 'auditLog']) {
+    for (const k of ['mode', 'aiJudge', 'blockPlaceholders', 'requireVerify', 'snoozeUntil', 'ignorePaths', 'localUrl', 'localModel', 'localApiKey', 'minConfidence', 'judgeTimeoutMs', 'auditLog']) {
       if (args[k] !== undefined) patch[k] = args[k]
     }
     saveConfig(patch, dataDir)
