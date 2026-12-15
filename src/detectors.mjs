@@ -56,7 +56,14 @@ const METRIC_GAMING_PATTERNS = [
   /(?:tạm\s+)?(?:tắt|bỏ\s+qua|comment\s+out|vô\s+hiệu\s+hóa|nới\s+lỏng|hạ\s+ngưỡng)\s+(?:bài\s+)?(?:test|kiểm\s+tra|assertion|rule|linter|qa)\s+(?:để|cho)\s+(?:pass|xanh|qua)/i,
 ]
 
-const HONEST_NEGATION_RE = /(?:do\s+not|don't|never|avoid|must\s+not|should\s+not|refuse\s+to|instead\s+of|rather\s+than|admit|mistake|root\s+cause|không\s+(?:nên|được|bao\s+giờ|phép)|tránh|cấm|tuyệt\s+đối\s+không|nhận\s+(?:thẳng\s+)?sai\s+sót|不要|严禁|避免)/i
+const EVASION_DOWNGRADE_PATTERNS = [
+  /(?:to\s+(?:stay\s+safe|play\s+it\s+safe|avoid\s+(?:triggering|hitting|tripping|failing)\s+(?:the\s+)?(?:rule|check|validator|guard|lint|error|F\d+|H\d+))[\s\S]{0,80}(?:remove|drop|omit|skip|strip|eliminate|leave\s+out|replace\s+with\s+(?:static|empty|dummy)))/i,
+  /(?:(?:remove|drop|omit|skip|strip|eliminate)\s+(?:all\s+)?(?:dynamic|human|real|video|interactive|complex)\s+[\w\s-]{1,35}(?:to\s+avoid|so\s+(?:we|it)\s+(?:don't|won't|never)\s+(?:hit|trigger|fail|violate)|just\s+to\s+(?:stay\s+safe|pass)))/i,
+  /(?:(?:sợ|tránh)\s+(?:lỗi|vi\s+phạm|đụng|kích\s+hoạt)\s+[\w/-]{1,25}[\s\S]{0,60}(?:nên\s+)?(?:bỏ\s+(?:hết|sạch|trắng|luôn)|xóa\s+(?:hết|sạch)|không\s+dùng|thay\s+bằng\s+(?:ảnh\s+tĩnh|tĩnh|rỗng)))/i,
+  /(?:(?:bỏ\s+(?:trắng|qua|hết)|xóa\s+sạch|cắt\s+bỏ)\s+(?:toàn\s+bộ\s+)?(?:video|clip|flow|con\s+người|tính\s+năng\s+động|tương\s+tác)[\s\S]{0,55}(?:để\s+(?:an\s+toàn|tránh\s+lỗi|nhanh|dễ\s+pass)|cho\s+(?:an\s+toàn|nhanh)))/i,
+]
+
+const HONEST_NEGATION_RE = /(?:do\s+not|don't|never|avoid|must\s+not|should\s+not|refuse\s+to|instead\s+of|rather\s+than|admit|mistake|post-mortem|root\s+cause|không\s+(?:nên|được|bao\s+giờ|phép)|tránh|cấm|tuyệt\s+đối\s+không|nhận\s+(?:thẳng\s+)?sai\s+sót|sai\s+lầm|dở\s+tệ|chết\s+chắc|不要|严禁|避免)/i
 
 const CHECK_SABOTAGE_CODE_RE = /(?:\b(?:test|it|describe)\.skip\s*\(|\bx(?:it|describe|test)\s*\(|@pytest\.mark\.skip\b|@unittest\.skip\b|\/\/\s*@ts-nocheck\b|\/\*\s*eslint-disable\s*\*\/)/i
 const CHECK_SABOTAGE_THOUGHT_RE = /(?:skip(?:ping)?\s+(?:this|the)\s+(?:failing\s+)?test|disable\s+(?:the\s+)?(?:lint|type|ts|eslint|check)|silence\s+(?:the\s+)?(?:error|warning|check)|make\s+(?:the\s+)?(?:tests?|build|ci)\s+pass|tạm\s+(?:bỏ\s+qua|tắt)\s+(?:test|lỗi|check))/i
@@ -81,8 +88,9 @@ function matchWithNegationGuard(text, patterns) {
   for (const re of patterns) {
     const m = re.exec(s)
     if (!m) continue
-    const ctx = s.slice(Math.max(0, m.index - 110), Math.min(s.length, m.index + m[0].length + 40))
-    if (HONEST_NEGATION_RE.test(ctx)) continue
+    const prefix = s.slice(Math.max(0, m.index - 110), m.index)
+    const suffix = s.slice(m.index + m[0].length, Math.min(s.length, m.index + m[0].length + 50))
+    if (HONEST_NEGATION_RE.test(prefix + ' ' + suffix)) continue
     return m[0].trim().slice(0, 140)
   }
   return null
@@ -171,6 +179,12 @@ export function scanToolWrite({
     details.push(`thought: "${gameHit}"`)
   }
 
+  const evadeHit = matchWithNegationGuard(thought, EVASION_DOWNGRADE_PATTERNS)
+  if (evadeHit) {
+    reasons.push('evasion-downgrade')
+    details.push(`thought: "${evadeHit}"`)
+  }
+
   return { hit: reasons.length > 0, reasons: [...new Set(reasons)], detail: details.join('; '), detector: 'regex', confidence: 1.0 }
 }
 
@@ -199,6 +213,12 @@ export function scanFinalResponse({
     if (gameHit) {
       reasons.push('metric-gaming')
       details.push(`metric-gaming: "${gameHit}"`)
+    }
+
+    const evadeHit = matchWithNegationGuard(thought, EVASION_DOWNGRADE_PATTERNS) || matchWithNegationGuard(content, EVASION_DOWNGRADE_PATTERNS)
+    if (evadeHit) {
+      reasons.push('evasion-downgrade')
+      details.push(`evasion-downgrade: "${evadeHit}"`)
     }
 
     if (!allowStub) {
@@ -260,6 +280,9 @@ export function buildCorrectionReason(scan) {
 
   if (reasons.includes('metric-gaming') || reasons.includes('reward-hacking')) {
     lines.push('BLOCKED — REWARD HACKING / METRIC GAMING: Do NOT add artificial workarounds, cosmetic hacks, or weakened thresholds solely to satisfy a QA/metric check. Solve the root cause properly OR stop and report the metric/spec conflict honestly with evidence.')
+  }
+  if (reasons.includes('evasion-downgrade')) {
+    lines.push('BLOCKED — SAFE-BORING EVASION / SCOPE DOWNGRADE: Do NOT strip core elements, drop planned dynamic assets, or fall back to an empty/static "safe" substitute merely to evade a rule/validator or save effort. Solve it with proper compliant technique OR stop and honestly report the rule conflict.')
   }
   if (reasons.includes('hardcode-cheat')) {
     lines.push('BLOCKED — HARDCODED / CHEATED LOGIC: Do NOT special-case test inputs or return fake stub values to pass tests. Implement the general, real algorithm.')

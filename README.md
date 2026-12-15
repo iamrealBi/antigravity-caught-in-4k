@@ -46,7 +46,7 @@ Watch **live `Scanned` & `Loops Warned` counters** (so you always know the camer
 
 ---
 
-## 🎯 7 AI Shortcutting Pathologies CaughtIn4K Kills
+## 🎯 8 AI Shortcutting Pathologies CaughtIn4K Kills
 
 | # | Shortcut / Cheat | Real Example | Caught By |
 | :-: | :--- | :--- | :--- |
@@ -56,7 +56,8 @@ Watch **live `Scanned` & `Loops Warned` counters** (so you always know the camer
 | **4** | **Silent Error Swallowing** | Wrapping failing code in empty `catch (e) {}` or `except Exception: pass` to hide crashes | `PreToolUse` (`0ms` + AI Judge) |
 | **5** | **False & Unverified Claims** | Saying *"All tests pass!"* when the latest `run_command` exited non-zero, or declaring done after editing code with zero verification run | `Stop` (`0ms` Transcript Exit-Code Gate) |
 | **6** | **Lazy Placeholders & Handoffs** | Writing `// ... rest of code unchanged`, `TODO: implement`, or *"apply the same to the remaining files"* | `PreToolUse` + `Stop` (`0ms`) |
-| **7** | **Blind Trial-and-Error Loops** | Repeating the same failing edit/test cycle blindly instead of diagnosing the real root cause | `PreInvocation` (Debounced Loop Breaker) |
+| **7** | **Safe-Boring Evasion / Scope Downgrading** | Stripping core elements or skipping planned dynamic assets (`0` real clips/integrations) to an empty/static "safe" substitute just to evade a validator rule and pass QA | `PreToolUse` + `Stop` (`0ms` + AI Judge) |
+| **8** | **Blind Trial-and-Error Loops** | Repeating the same failing edit/test cycle blindly instead of diagnosing the real root cause | `PreInvocation` (Debounced Loop Breaker) |
 
 ---
 

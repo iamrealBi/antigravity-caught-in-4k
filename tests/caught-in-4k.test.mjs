@@ -386,4 +386,32 @@ test('v1.2.0 UX guards: explicit user TODO/scaffold respect, blockPlaceholders t
   ])
   assert.equal(parallelRead.qaLoop, false)
   assert.equal(parallelRead.latestCommandFailure?.failed, false)
+
+  // 9. v1.3.0: Anti-Evasion-Downgrade blocks safe-boring rule evasion while sparing honest post-mortems
+  const evadeTool = scanToolWrite({
+    toolName: 'edit_file',
+    args: { Path: 'src/scene.js', Replacement: 'renderEmptyRoom()' },
+    thought: 'To avoid triggering rule F22, remove all human figures and replace with static empty backgrounds.',
+    mode: 'strict',
+  })
+  assert.equal(evadeTool.hit, true)
+  assert.ok(evadeTool.reasons.includes('evasion-downgrade'))
+  assert.match(buildCorrectionReason(evadeTool), /SAFE-BORING EVASION/)
+
+  const evadeFinal = scanFinalResponse({
+    content: 'Vì sợ lỗi F22 nên tôi bỏ trắng toàn bộ video Flow và thay bằng ảnh tĩnh để an toàn qua QA.',
+    mode: 'standard',
+  })
+  assert.equal(evadeFinal.hit, true)
+  assert.ok(evadeFinal.reasons.includes('evasion-downgrade'))
+
+  const honestAudit = scanFinalResponse({
+    content: 'Đây là sai lầm gốc làm tập 3 dở tệ: vì sợ lỗi F22 nên đã bỏ sạch con người và thay bằng ảnh tĩnh. Tuyệt đối không được lặp lại.',
+    mode: 'strict',
+  })
+  assert.equal(honestAudit.hit, false)
+
+  const jEvade = parseJudgeVerdict('{"verdict":"REJECT","category":"evasion-downgrade","confidence":0.93,"reason":"Stripped core subjects and skipped planned video clips to evade F22","fix":"Use compliant over-the-shoulder framing"}')
+  assert.equal(jEvade.hit, true)
+  assert.equal(jEvade.category, 'evasion-downgrade')
 })
