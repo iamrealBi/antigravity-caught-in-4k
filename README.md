@@ -72,6 +72,10 @@ Watch **live `Scanned` & `Loops Warned` counters** (so you always know the camer
 | Catches semantic hardcoding via **Local AI Judge** (Ollama / LM Studio) | ❌ | ❌ | ✅ *(Optional)* |
 | Works 100% offline with **0 external npm dependencies** | ✅ | ❌ | ✅ |
 
+> **Pairs cleanly with popular Antigravity / AI Agent stacks:**
+> - **[`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills)** teaches your agent *how* to plan, build, and review via prompt skills — **CaughtIn4K** is the **hard enforcement layer** that actually intercepts bad writes on `PreToolUse` and fake passes on `Stop` when the model tries to ignore those skills.
+> - **[`google/elephant-goldfish-model`](https://github.com/google/elephant-goldfish-model)** & **[`google/mantis`](https://github.com/google/mantis)** separate design/review or reproduce/patch agents — **CaughtIn4K** guards every edit and handoff in between (and explicitly spares legitimate `send_message` subagent wrap-ups).
+
 ---
 
 ## 🧱 Architecture (4 Defense-in-Depth Layers)
